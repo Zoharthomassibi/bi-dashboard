@@ -402,4 +402,102 @@ with t2:
         cohort_dt = pd.to_datetime(coh["cohort"] + "-01")
         order_dt = pd.to_datetime(coh["order_month"] + "-01")
         coh["month_index"] = ((order_dt.dt.year - cohort_dt.dt.year) * 12
-                             + (order_dt
+                             + (order_dt.dt.month - cohort_dt.dt.month))
+        matrix = coh.groupby(["cohort","month_index"])["customer_id"].nunique().unstack(fill_value=0)
+        # normalize by cohort size
+        sizes = matrix[0] if 0 in matrix.columns else matrix.sum(axis=1)
+        retention = matrix.div(sizes.replace(0, np.nan), axis=0) * 100
+
+        fig_heat = go.Figure(go.Heatmap(
+            z=retention.values, x=retention.columns, y=retention.index,
+            colorscale=[[0, "#1B2029"], [0.5, "#4C7DFF"], [1, "#2ECC8F"]],
+            text=np.round(retention.values, 0),
+            texttemplate="%{text}",
+            hovertemplate="Cohort %{y}<br>Month +%{x}<br>Retention: %{z:.1f}%<extra></extra>",
+            showscale=True,
+            colorbar=dict(tickfont=dict(color="#8A93A6"), outlinewidth=0)))
+        fig_heat.update_layout(template="plotly_dark", paper_bgcolor="#0E1117", plot_bgcolor="#0E1117",
+            font=dict(family="JetBrains Mono", size=11, color="#8A93A6"),
+            height=340, margin=dict(l=10, r=10, t=10, b=10),
+            xaxis=dict(title="Months since first purchase", showgrid=False),
+            yaxis=dict(title="Cohort month", showgrid=False, autorange="reversed"))
+        st.plotly_chart(fig_heat, use_container_width=True)
+        st.caption("Values shown as % of cohort still active in that month.")
+    else:
+        st.info("No customer_id column found — cohort analysis unavailable.")
+
+# TAB 3 — exceptions
+with t3:
+    if len(d) > 2 and d["revenue"].std() > 0:
+        d["z"] = (d["revenue"] - d["revenue"].mean()) / d["revenue"].std()
+        ex = d[d["z"].abs() > 1.5].sort_values("z", ascending=False).copy()
+        if not ex.empty:
+            ex["date"] = ex["date"].dt.strftime("%b %d, %Y")
+            ex["revenue"] = ex["revenue"].map(lambda x: f"₹ {x:,.0f}")
+            ex["profit"] = ex["profit"].map(lambda x: f"₹ {x:,.0f}")
+            ex["z"] = ex["z"].map(lambda x: f"{x:.2f}")
+            st.markdown(f"**{len(ex)}** rows outside Z ±1.5")
+            st.dataframe(ex[["date","city","category","product","units","revenue","profit","z"]],
+                         use_container_width=True, hide_index=True, height=300)
+        else:
+            st.success("No outliers in current filter.")
+    else:
+        st.info("Not enough data to compute outliers.")
+
+# TAB 4 — P&L summary
+with t4:
+    st.markdown("### Profit & Loss summary by category")
+    pnl = d.groupby("category").agg(revenue=("revenue","sum"), cost=("cost","sum"),
+        profit=("profit","sum"), units=("units","sum")).reset_index()
+    pnl["margin_%"] = np.where(pnl["revenue"]>0, pnl["profit"]/pnl["revenue"]*100, 0)
+    total_row = pd.DataFrame([{
+        "category": "Total",
+        "revenue": pnl["revenue"].sum(),
+        "cost": pnl["cost"].sum(),
+        "profit": pnl["profit"].sum(),
+        "units": pnl["units"].sum(),
+        "margin_%": (pnl["profit"].sum()/pnl["revenue"].sum()*100) if pnl["revenue"].sum() else 0
+    }])
+    pnl_full = pd.concat([pnl, total_row], ignore_index=True)
+    for c in ["revenue","cost","profit"]:
+        pnl_full[c] = pnl_full[c].map(lambda x: f"₹ {x:,.0f}")
+    pnl_full["units"] = pnl_full["units"].map(lambda x: f"{x:,.0f}")
+    pnl_full["margin_%"] = pnl_full["margin_%"].map(lambda x: f"{x:.1f}%")
+    st.dataframe(pnl_full, use_container_width=True, hide_index=True, height=260)
+
+    # Excel multi-sheet export
+    output = io.BytesIO()
+    with pd.ExcelWriter(output, engine="openpyxl") as writer:
+        pnl.to_excel(writer, sheet_name="P&L", index=False)
+        d.to_excel(writer, sheet_name="Detail", index=False)
+        if "z" in d.columns:
+            d[d["z"].abs() > 1.5].to_excel(writer, sheet_name="Exceptions", index=False)
+    st.download_button(
+        "⬇️ Download full Excel report (P&L + Detail + Exceptions)",
+        data=output.getvalue(),
+        file_name="retail_bi_report.xlsx",
+        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
+
+# TAB 5 — raw + SQL
+with t5:
+    st.markdown("### Raw filtered data")
+    st.dataframe(d, use_container_width=True, height=300)
+    st.download_button("⬇️ Download CSV", d.to_csv(index=False).encode("utf-8"),
+                       "sales_filtered.csv", "text/csv")
+
+    st.markdown("### SQL query against backend (SQLite)")
+    st.caption("The dataset is stored in SQLite at data/sales.db. Run any query below.")
+    default_sql = "SELECT city, SUM(revenue) AS total_revenue, SUM(profit) AS total_profit FROM sales GROUP BY city ORDER BY total_revenue DESC;"
+    user_sql = st.text_area("SQL", value=default_sql, height=100)
+    if st.button("Run query"):
+        try:
+            conn = sqlite3.connect(db_path)
+            res = pd.read_sql(user_sql, conn)
+            conn.close()
+            st.dataframe(res, use_container_width=True)
+        except Exception as e:
+            st.error(f"Query error: {e}")
+
+st.markdown("---")
+st.caption("Python · Pandas · Plotly · SQLite · Streamlit · OpenPyXL")
