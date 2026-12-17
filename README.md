@@ -1,6 +1,10 @@
 # AI-Powered Business Intelligence Dashboard
 Interactive BI dashboard built with Python, Pandas, Plotly, and Streamlit.
 
+Live app: https://bi-dashboard-zoharthomassi.streamlit.app
+
+Repo: https://github.com/Zoharthomassi/bi-dashboard
+
 ## Features
 - Automated data cleaning pipeline (missing values, duplicates, type coercion)
 - KPI cards: revenue, orders, units, average order value
