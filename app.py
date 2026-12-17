@@ -12,7 +12,7 @@ from datetime import timedelta
 # PAGE CONFIG
 # ==========================================================
 st.set_page_config(
-    page_title="Retail BI — Revenue, Profit, Forecast & Cohorts",
+    page_title="Retail Performance — Commercial Intelligence",
     page_icon="◼",
     layout="wide",
     initial_sidebar_state="collapsed"
