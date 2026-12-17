@@ -189,8 +189,8 @@ span_days = (pd.to_datetime(date_range[1]) - pd.to_datetime(date_range[0])).days
 st.markdown(f"""
 <div style="display:flex;justify-content:space-between;align-items:flex-end;">
   <div>
-    <div style="font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;color:#8A93A6;font-weight:600;">Retail Analytics</div>
-    <h1 style="margin:2px 0 0 0;">Revenue, Profit, Forecast &amp; Cohorts</h1>
+    <div style="font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;color:#8A93A6;font-weight:600;">Commercial Intelligence</div>
+    <h1 style="margin:2px 0 0 0;">Retail Performance Dashboard</h1>
   </div>
 </div>
 <div class="strip">
