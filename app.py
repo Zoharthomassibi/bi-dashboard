@@ -330,23 +330,23 @@ with c3:
     map_df["lat"] = map_df["city"].map(lambda x: CITY_COORDS.get(x, (0,0))[0])
     map_df["lon"] = map_df["city"].map(lambda x: CITY_COORDS.get(x, (0,0))[1])
 
-    fig_map = go.Figure(go.Scattermapbox(
-        lat=map_df["lat"], lon=map_df["lon"],
-        mode="markers",
-        marker=go.scattermapbox.Marker(
-            size=map_df["revenue"] / map_df["revenue"].max() * 55 + 15,
-            color=map_df["revenue"],
-            colorscale=[[0, "#1B2029"], [1, "#4C7DFF"]],
-            showscale=False,
-            opacity=0.85),
-        text=map_df["city"],
-        customdata=map_df[["revenue","orders"]].values,
-        hovertemplate="<b>%{text}</b><br>Revenue: ₹ %{customdata[0]:,.0f}<br>Orders: %{customdata[1]}<extra></extra>"))
-    fig_map.update_layout(
-        mapbox=dict(style="carto-darkmatter", center=dict(lat=21, lon=79), zoom=4.2),
-        template="plotly_dark", paper_bgcolor="#0E1117",
-        height=340, margin=dict(l=0, r=0, t=0, b=0), showlegend=False)
-    st.plotly_chart(fig_map, use_container_width=True)
+    fig_map = go.Figure(go.Scattermap(
+    lat=map_df["lat"], lon=map_df["lon"],
+    mode="markers",
+    marker=go.scattermap.Marker(
+        size=map_df["revenue"] / map_df["revenue"].max() * 55 + 15,
+        color=map_df["revenue"],
+        colorscale=[[0, "#1B2029"], [1, "#4C7DFF"]],
+        showscale=False,
+        opacity=0.85),
+    text=map_df["city"],
+    customdata=map_df[["revenue","orders"]].values,
+    hovertemplate="<b>%{text}</b><br>Revenue: ₹ %{customdata[0]:,.0f}<br>Orders: %{customdata[1]}<extra></extra>"))
+fig_map.update_layout(
+    map=dict(style="carto-darkmatter", center=dict(lat=21, lon=79), zoom=4.2),
+    template="plotly_dark", paper_bgcolor="#0E1117",
+    height=340, margin=dict(l=0, r=0, t=0, b=0), showlegend=False)
+st.plotly_chart(fig_map, use_container_width=True)
 
 with c4:
     st.markdown("### Top product movers (revenue)")
